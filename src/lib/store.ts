@@ -70,3 +70,28 @@ export async function deleteResi(id: string): Promise<void> {
     headers,
   });
 }
+
+export async function triggerBukaPintu(nomorResi: string): Promise<void> {
+  const res = await fetch(`${BASE}/api/pesanan/buka-pintu`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ nomor_resi: nomorResi }),
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw err;
+  }
+}
+
+export async function bukaLaci(id: string): Promise<void> {
+  const res = await fetch(`${BASE}/api/pesanan/${id}/buka-laci`, {
+    method: "POST",
+    headers,
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw err;
+  }
+}
+
+

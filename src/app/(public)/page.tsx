@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Footer from "@/layout/footer";
-import { findResi } from "@/lib/store";
+import { findResi, triggerBukaPintu } from "@/lib/store";
 
 function BoxIcon() {
   return (
@@ -42,6 +42,10 @@ export default function Home() {
         setError("Resi ini sudah kadaluarsa.");
         return;
       }
+
+      // Picu pembukaan laci depan (solenoid pintu paket)
+      await triggerBukaPintu(found.nomorResi);
+
       router.push(`/user?resi=${encodeURIComponent(found.nomorResi)}`);
     } catch {
       setError("Gagal menghubungi server, coba lagi.");

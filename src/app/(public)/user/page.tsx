@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Footer from "@/layout/footer";
-import { findResi, updateStatus } from "@/lib/store";
+import { findResi, bukaLaci } from "@/lib/store";
 import type { Resi } from "@/types/resi";
 
 function BoxIcon() {
@@ -33,13 +33,35 @@ function UserPageInner() {
   const [showInfo, setShowInfo] = useState(false);
 
   useEffect(() => {
+    let intervalId: NodeJS.Timeout;
+
+    // Fetch immediately
     findResi(nomor).then((data) => setResi(data ?? null));
+
+    if (nomor) {
+      // Poll every 2 seconds to check if status becomes 'diambil'
+      intervalId = setInterval(() => {
+        findResi(nomor).then((data) => {
+          if (data) {
+            setResi(data);
+          }
+        });
+      }, 2000);
+    }
+
+    return () => {
+      if (intervalId) clearInterval(intervalId);
+    };
   }, [nomor]);
 
   async function handleAmbilUang() {
     if (!resi) return;
-    await updateStatus(resi.id, "diambil");
-    setShowUang(true);
+    try {
+      await bukaLaci(resi.id);
+      setShowUang(true);
+    } catch {
+      alert("Gagal membuka laci, coba lagi.");
+    }
   }
 
   if (resi === undefined) {
@@ -69,6 +91,52 @@ function UserPageInner() {
               Kembali
             </button>
           </div>
+          <div className="flex-1" />
+          <Footer />
+        </div>
+      </div>
+    );
+  }
+
+  if (resi.status === "diambil") {
+    return (
+      <div className="min-h-screen bg-white flex justify-center">
+        <div className="w-full max-w-[390px] min-h-screen bg-[#29C5F6] flex flex-col items-center px-6 pt-20 pb-8 text-center">
+          {/* Success Check Icon */}
+          <div className="w-[100px] h-[100px] bg-white rounded-full flex items-center justify-center shadow-lg mb-8 text-green-500 animate-bounce">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          </div>
+
+          <h2 className="text-2xl font-bold text-white mb-3">Transaksi Selesai!</h2>
+          <p className="text-white text-sm mb-8 leading-relaxed">
+            Uang COD untuk Resi <strong>{resi.nomorResi}</strong> sebesar <strong>Rp {resi.hargaCOD.toLocaleString("id-ID")}</strong> berhasil diambil dari Laci {resi.kotak}.
+          </p>
+
+          <div className="w-full bg-white rounded-2xl p-5 shadow-md mb-8 text-left">
+            <p className="text-xs text-gray-400 uppercase font-semibold mb-2">Detail Transaksi</p>
+            <div className="flex justify-between text-sm py-1.5 border-b border-gray-100">
+              <span className="text-gray-500">Resi</span>
+              <span className="font-mono font-semibold text-gray-800">{resi.nomorResi}</span>
+            </div>
+            <div className="flex justify-between text-sm py-1.5 border-b border-gray-100">
+              <span className="text-gray-500">Laci</span>
+              <span className="font-semibold text-gray-800">LACI {resi.kotak}</span>
+            </div>
+            <div className="flex justify-between text-sm py-1.5">
+              <span className="text-gray-500">Status Laci</span>
+              <span className="font-semibold text-green-600">Terkunci Kembali</span>
+            </div>
+          </div>
+
+          <button
+            onClick={() => router.push("/")}
+            className="w-full bg-[#F5C542] text-gray-800 font-bold py-4 rounded-xl tracking-[0.18em] text-sm hover:bg-[#e8b830] transition-colors"
+          >
+            KEMBALI KE BERANDA
+          </button>
+          
           <div className="flex-1" />
           <Footer />
         </div>
